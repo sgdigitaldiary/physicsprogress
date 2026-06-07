@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Physics Study Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f3ef;
+      --surface: #faf9f7;
+      --surface-2: #f0ede8;
+      --surface-3: #e8e4dd;
+      --border: rgba(60, 55, 45, 0.12);
+      --border-strong: rgba(60, 55, 45, 0.22);
+      --text-primary: #1c1a17;
+      --text-secondary: #6b6760;
+      --text-muted: #a09d98;
+      --accent: #5c4f3a;
+      --accent-light: #ede9e2;
+      --accent-active: #3d3328;
+      --progress-fill: #7c6d58;
+      --progress-bg: #e3ddd5;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --radius-xl: 24px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #18160f;
+        --surface: #1e1c14;
+        --surface-2: #26231a;
+        --surface-3: #2e2b21;
+        --border: rgba(240, 230, 200, 0.08);
+        --border-strong: rgba(240, 230, 200, 0.16);
+        --text-primary: #f0ece3;
+        --text-secondary: #9e9a90;
+        --text-muted: #5e5b54;
+        --accent: #c4b49a;
+        --accent-light: #2a261d;
+        --accent-active: #e0d2bb;
+        --progress-fill: #a89278;
+        --progress-bg: #2a261d;
+      }
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: 'Geist', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 80px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .header h1 {
+      font-size: 22px;
+      font-weight: 500;
+      letter-spacing: -0.3px;
+      color: var(--text-primary);
+    }
+
+    .header p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      letter-spacing: 0.02em;
+    }
+
+    .tab-bar {
+      display: flex;
+      background: var(--surface-2);
+      border-radius: var(--radius-xl);
+      padding: 4px;
+      margin-bottom: 36px;
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .tab-btn {
+      padding: 9px 32px;
+      border: none;
+      background: transparent;
+      border-radius: 20px;
+      font-family: 'Geist', sans-serif;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      letter-spacing: 0.01em;
+    }
+
+    .tab-btn:hover { color: var(--text-primary); }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text-primary);
+      font-weight: 500;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 0 0 1px var(--border);
+    }
+
+    .panel {
+      width: 100%;
+      max-width: 520px;
+      display: none;
+      flex-direction: column;
+      gap: 20px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .panel.active { display: flex; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+    }
+
+    .card-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+    }
+
+    .stat-box.wide {
+      grid-column: span 2;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 500;
+      color: var(--text-primary);
+      letter-spacing: -0.5px;
+      font-family: 'Geist Mono', monospace;
+      line-height: 1;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .progress-wrap {
+      margin-top: 14px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background: var(--progress-bg);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--progress-fill);
+      border-radius: 99px;
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .progress-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-family: 'Geist Mono', monospace;
+    }
+
+    .input-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .input-field {
+      flex: 1;
+      height: 42px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0 14px;
+      font-family: 'Geist Mono', monospace;
+      font-size: 15px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s;
+      -moz-appearance: textfield;
+    }
+
+    .input-field::-webkit-outer-spin-button,
+    .input-field::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .input-field::placeholder { color: var(--text-muted); }
+
+    .input-field:focus {
+      border-color: var(--border-strong);
+      background: var(--surface);
+    }
+
+    .add-btn {
+      height: 42px;
+      padding: 0 22px;
+      background: var(--accent);
+      color: #faf9f7;
+      border: none;
+      border-radius: var(--radius-md);
+      font-family: 'Geist', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .add-btn:hover { background: var(--accent-active); }
+    .add-btn:active { transform: scale(0.97); }
+
+    @media (prefers-color-scheme: dark) {
+      .add-btn { color: #18160f; }
+    }
+
+    .reset-btn {
+      margin-top: 14px;
+      width: 100%;
+      height: 34px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-family: 'Geist', sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.02em;
+    }
+
+    .reset-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--text-primary);
+      color: var(--surface);
+      font-size: 13px;
+      padding: 10px 20px;
+      border-radius: var(--radius-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      white-space: nowrap;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <h1>Physics Study Tracker</h1>
+      <p>Track your progress, one session at a time</p>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('theory')">Theory</button>
+      <button class="tab-btn" onclick="switchTab('questions')">Questions</button>
+    </div>
+
+    <!-- Theory Panel -->
+    <div class="panel active" id="panel-theory">
+      <div class="input-card">
+        <div class="card-label">Log hours</div>
+        <div class="input-row">
+          <input
+            class="input-field"
+            id="theory-input"
+            type="number"
+            min="0"
+            step="0.1"
+            placeholder="e.g. 1.5"
+            onkeydown="if(event.key==='Enter') addHours()"
+          />
+          <button class="add-btn" onclick="addHours()">Add</button>
+        </div>
+        <button class="reset-btn" onclick="resetHours()">Reset theory hours</button>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Progress</div>
+        <div class="stats-grid">
+          <div class="stat-box wide">
+            <div class="stat-label">Total hours</div>
+            <div class="stat-value" id="theory-hours">0.0</div>
+            <div class="stat-sub">out of 386 hr</div>
+            <div class="progress-wrap">
+              <div class="progress-bar">
+                <div class="progress-fill" id="theory-bar" style="width:0%"></div>
+              </div>
+              <div class="progress-labels">
+                <span id="theory-pct-label">0%</span>
+                <span>386 hr</span>
+              </div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" id="theory-pct">0%</div>
+            <div class="stat-sub">of total syllabus</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Days done</div>
+            <div class="stat-value" id="theory-days">0</div>
+            <div class="stat-sub">at 12 hr 52 min/day</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Questions Panel -->
+    <div class="panel" id="panel-questions">
+      <div class="input-card">
+        <div class="card-label">Log questions</div>
+        <div class="input-row">
+          <input
+            class="input-field"
+            id="q-input"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="e.g. 25"
+            onkeydown="if(event.key==='Enter') addQuestions()"
+          />
+          <button class="add-btn" onclick="addQuestions()">Add</button>
+        </div>
+        <button class="reset-btn" onclick="resetQuestions()">Reset question count</button>
+      </div>
+
+      <div class="card">
+        <div class="card-label">Progress</div>
+        <div class="stats-grid">
+          <div class="stat-box wide">
+            <div class="stat-label">Total questions</div>
+            <div class="stat-value" id="q-total">0</div>
+            <div class="stat-sub">out of 3400</div>
+            <div class="progress-wrap">
+              <div class="progress-bar">
+                <div class="progress-fill" id="q-bar" style="width:0%"></div>
+              </div>
+              <div class="progress-labels">
+                <span id="q-pct-label">0%</span>
+                <span>3400 questions</span>
+              </div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Completed</div>
+            <div class="stat-value" id="q-pct">0%</div>
+            <div class="stat-sub">of question bank</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Remaining</div>
+            <div class="stat-value" id="q-remaining">3400</div>
+            <div class="stat-sub">questions left</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const TOTAL_HOURS = 386;
+    const HOURS_PER_DAY = 12.8666666667;
+    const TOTAL_QUESTIONS = 3400;
+
+    let state = {
+      hours: parseFloat(localStorage.getItem('ph_hours') || '0'),
+      questions: parseInt(localStorage.getItem('ph_questions') || '0')
+    };
+
+    function save() {
+      localStorage.setItem('ph_hours', state.hours);
+      localStorage.setItem('ph_questions', state.questions);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        b.classList.toggle('active', (i === 0 && tab === 'theory') || (i === 1 && tab === 'questions'));
+      });
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.getElementById('panel-' + tab).classList.add('active');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2000);
+    }
+
+    function renderTheory() {
+      const h = state.hours;
+      const pct = Math.min(100, (h / TOTAL_HOURS) * 100);
+      const days = h / HOURS_PER_DAY;
+
+      document.getElementById('theory-hours').textContent = h.toFixed(1);
+      document.getElementById('theory-pct').textContent = pct.toFixed(1) + '%';
+      document.getElementById('theory-pct-label').textContent = pct.toFixed(1) + '%';
+      document.getElementById('theory-days').textContent = days.toFixed(1);
+      document.getElementById('theory-bar').style.width = pct.toFixed(2) + '%';
+    }
+
+    function renderQuestions() {
+      const q = state.questions;
+      const pct = Math.min(100, (q / TOTAL_QUESTIONS) * 100);
+      const rem = Math.max(0, TOTAL_QUESTIONS - q);
+
+      document.getElementById('q-total').textContent = q;
+      document.getElementById('q-pct').textContent = pct.toFixed(1) + '%';
+      document.getElementById('q-pct-label').textContent = pct.toFixed(1) + '%';
+      document.getElementById('q-remaining').textContent = rem;
+      document.getElementById('q-bar').style.width = pct.toFixed(2) + '%';
+    }
+
+    function addHours() {
+      const val = parseFloat(document.getElementById('theory-input').value);
+      if (isNaN(val) || val <= 0) { showToast('Enter a valid number of hours'); return; }
+      state.hours = parseFloat((state.hours + val).toFixed(4));
+      save(); renderTheory();
+      document.getElementById('theory-input').value = '';
+      showToast('+' + val.toFixed(1) + ' hr added');
+    }
+
+    function addQuestions() {
+      const val = parseInt(document.getElementById('q-input').value);
+      if (isNaN(val) || val <= 0) { showToast('Enter a valid number of questions'); return; }
+      state.questions = Math.min(TOTAL_QUESTIONS, state.questions + val);
+      save(); renderQuestions();
+      document.getElementById('q-input').value = '';
+      showToast('+' + val + ' questions added');
+    }
+
+    function resetHours() {
+      if (!confirm('Reset all theory hours to zero?')) return;
+      state.hours = 0; save(); renderTheory();
+      showToast('Theory hours reset');
+    }
+
+    function resetQuestions() {
+      if (!confirm('Reset all questions to zero?')) return;
+      state.questions = 0; save(); renderQuestions();
+      showToast('Question count reset');
+    }
+
+    renderTheory();
+    renderQuestions();
+  </script>
+</body>
+</html>
